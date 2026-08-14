@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora Simples Nacional · Xcont</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#0E1A22; --ink-2:#16252F; --ink-soft:#3A4C57;
+  --muted:#71838E; --muted-d:#8FA6B2;
+  --paper:#F2F4F1; --card:#FFFFFF; --line:#DFE4DC; --line-2:#EDF0EA;
+  --green:#1B6B4F; --green-bg:#E4F0EA;
+  --late:#A33018;  --late-bg:#FAE6E1;
+  --amber:#8A5E10; --amber-bg:#FBF0DC;
+  --blue:#2E6FA8;  --blue-bg:#E5EEF6;
+  --r:11px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper); color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,sans-serif; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace; font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Archivo",sans-serif; font-weight:700; letter-spacing:-.015em; margin:0}
+:focus-visible{outline:2.5px solid var(--blue); outline-offset:2px}
+
+/* ---------- Topbar ---------- */
+.topbar{background:var(--ink); color:#fff; padding:14px 22px; display:flex; align-items:center; gap:16px; position:sticky; top:0; z-index:20;}
+.wordmark{display:flex; align-items:baseline; gap:2px; font-family:"Archivo"; font-weight:700; letter-spacing:-.02em; font-size:20px}
+.wordmark .chk{color:#39C08A}
+.wordmark small{display:block; font-weight:500; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted-d); margin-top:2px}
+.topbar .sep{width:1px; height:30px; background:rgba(255,255,255,.12)}
+.topbar .app-title{font-family:"Archivo"; font-weight:600; font-size:14px; color:#fff}
+.topbar .app-title span{display:block; font-family:"IBM Plex Sans"; font-weight:400; font-size:11px; color:var(--muted-d); letter-spacing:.03em}
+.topbar .spacer{flex:1}
+.topbar .actions{display:flex; gap:8px; flex-wrap:wrap}
+
+.btn{font-family:"IBM Plex Sans"; font-size:13px; font-weight:600; border-radius:100px; padding:8px 15px; border:1px solid transparent; cursor:pointer; transition:.12s; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--green); color:#fff}
+.btn-primary:hover{background:#155840}
+.btn-ink{background:var(--ink); color:#fff}
+.btn-ink:hover{background:var(--ink-2)}
+.btn-ghost{background:var(--card); color:var(--ink); border-color:var(--line)}
+.btn-ghost:hover{background:var(--line-2)}
+.btn-ghost-d{background:transparent; color:#fff; border-color:rgba(255,255,255,.22)}
+.btn-ghost-d:hover{background:rgba(255,255,255,.08)}
+.btn-danger{background:transparent; color:var(--late); border-color:var(--late-bg)}
+.btn-danger:hover{background:var(--late-bg)}
+
+.wrap{max-width:1240px; margin:0 auto; padding:22px}
+.rail{display:grid; grid-template-columns:1.6fr 1fr; gap:22px; align-items:start}
+@media(max-width:900px){ .rail{grid-template-columns:1fr} }
+
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:15px}
+.card + .card{margin-top:16px}
+.card h2{font-size:15px; margin-bottom:2px}
+.card .card-sub{color:var(--muted); font-size:12px; margin-bottom:12px}
+.eyebrow{font-size:10.5px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--muted)}
+
+.kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px}
+@media(max-width:900px){ .kpis{grid-template-columns:repeat(2,1fr)} }
+.kpi{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:13px 15px}
+.kpi .lab{font-size:10.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+.kpi .val{font-family:"IBM Plex Mono"; font-variant-numeric:tabular-nums; font-size:23px; font-weight:600; line-height:1.1; letter-spacing:-.01em}
+.kpi .foot{font-size:11.5px; color:var(--ink-soft); margin-top:4px}
+.kpi.hl{background:var(--ink); color:#fff}
+.kpi.hl .lab{color:var(--muted-d)}
+.kpi.hl .foot{color:var(--muted-d)}
+
+.pill{display:inline-flex; align-items:center; gap:5px; border-radius:100px; padding:3px 10px; font-size:11.5px; font-weight:600; line-height:1.4}
+.pill.green{background:var(--green-bg); color:var(--green)}
+.pill.late{background:var(--late-bg); color:var(--late)}
+.pill.amber{background:var(--amber-bg); color:var(--amber)}
+.pill.blue{background:var(--blue-bg); color:var(--blue)}
+.pill.gray{background:var(--line-2); color:var(--muted)}
+
+.alert{display:flex; gap:11px; align-items:flex-start; border-radius:var(--r); padding:12px 14px; margin-bottom:16px; font-size:13px}
+.alert.amber{background:var(--amber-bg); color:var(--amber)}
+.alert.late{background:var(--late-bg); color:var(--late)}
+.alert.blue{background:var(--blue-bg); color:var(--blue)}
+.alert .ic{font-weight:700; font-size:15px; line-height:1.2}
+.alert strong{font-weight:600}
+
+.cfg{display:flex; flex-wrap:wrap; gap:14px 18px; align-items:flex-end}
+.field{display:flex; flex-direction:column; gap:5px}
+.field label{font-size:11px; font-weight:600; color:var(--ink-soft); letter-spacing:.02em}
+select, input[type=text], input[type=month], input[type=number]{
+  font-family:"IBM Plex Sans"; font-size:13.5px; color:var(--ink);
+  background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px;}
+select:focus, input:focus{outline:2.5px solid var(--blue); outline-offset:1px; border-color:var(--blue)}
+.check{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink-soft); cursor:pointer; user-select:none}
+.check input{width:16px; height:16px; accent-color:var(--green)}
+
+.tbl-wrap{overflow:auto; border:1px solid var(--line); border-radius:var(--r); max-height:560px}
+table{border-collapse:collapse; width:100%; font-size:13px}
+thead th{position:sticky; top:0; background:var(--line-2); color:var(--ink-soft); font-size:10.5px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; text-align:right; padding:9px 11px; white-space:nowrap; z-index:2; border-bottom:1px solid var(--line);}
+thead th:first-child, thead th.l{text-align:left}
+tbody td{padding:0; border-bottom:1px solid var(--line-2); text-align:right; white-space:nowrap}
+tbody td .cellpad{padding:7px 11px}
+tbody td.l{text-align:left}
+tbody tr:hover{background:#FAFBFA}
+tbody tr.ref{background:var(--green-bg)}
+tbody tr.ref:hover{background:#DBEBE1}
+tbody tr.futuro td{color:var(--muted)}
+.mono{font-family:"IBM Plex Mono"; font-variant-numeric:tabular-nums}
+td input.cellinput{width:100%; border:0; background:transparent; text-align:right; font-family:"IBM Plex Mono"; font-variant-numeric:tabular-nums; font-size:13px; padding:7px 11px; color:var(--ink);}
+td input.cellinput:focus{outline:2px solid var(--blue); outline-offset:-2px; background:#fff; border-radius:4px}
+.refbtn{border:1px solid var(--line); background:var(--card); border-radius:100px; font-size:10.5px; font-weight:600; padding:2px 9px; cursor:pointer; color:var(--ink-soft)}
+.refbtn:hover{background:var(--line-2)}
+tr.ref .refbtn{background:var(--green); color:#fff; border-color:var(--green)}
+.tag-faixa{display:inline-block; min-width:20px; text-align:center; border-radius:6px; background:var(--line-2); color:var(--ink-soft); font-weight:600; font-size:11px; padding:1px 6px}
+
+.detail .row{display:flex; justify-content:space-between; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line-2)}
+.detail .row:last-child{border-bottom:0}
+.detail .row .k{color:var(--ink-soft); font-size:12.5px}
+.detail .row .v{font-family:"IBM Plex Mono"; font-variant-numeric:tabular-nums; font-weight:600; font-size:14px}
+.detail .total{background:var(--ink); color:#fff; margin:12px -15px -15px; padding:14px 15px; border-radius:0 0 var(--r) var(--r); display:flex; justify-content:space-between; align-items:center}
+.detail .total .k{font-family:"Archivo"; font-weight:600; font-size:13px}
+.detail .total .v{font-family:"IBM Plex Mono"; font-weight:600; font-size:20px}
+
+.breakdown{margin-top:6px}
+.breakdown .bk{display:grid; grid-template-columns:1fr 62px 62px 92px; gap:8px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line-2)}
+.breakdown .bkhead{padding:0 0 6px; border-bottom:1px solid var(--line)}
+.breakdown .bkhead span{font-size:9.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); text-align:right}
+.breakdown .bkhead span:first-child{text-align:left}
+.breakdown .bk .nm{font-size:12.5px; font-weight:500}
+.breakdown .bk .pc{font-family:"IBM Plex Mono"; font-size:11.5px; color:var(--muted); text-align:right}
+.breakdown .bk .vl{font-family:"IBM Plex Mono"; font-variant-numeric:tabular-nums; font-weight:600; font-size:13px; text-align:right}
+
+.chartbox{position:relative; height:220px; margin-top:6px}
+.donutbox{position:relative; height:200px; margin-top:6px}
+
+.footer{color:var(--muted); font-size:11.5px; text-align:center; padding:20px 0 6px}
+.hidden{display:none !important}
+.progress{height:6px; background:var(--line-2); border-radius:100px; overflow:hidden; margin-top:8px}
+.progress > i{display:block; height:100%; background:var(--green); border-radius:100px}
+.toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 18px; border-radius:100px; font-size:13px; z-index:50; opacity:0; transition:.25s; pointer-events:none}
+.toast.show{opacity:1}
+.toast.err{background:var(--late)}
+
+/* =========================================================================
+   RELATÓRIO (padrão PADRAO-Relatorio-Impressao-XCONT) — classes rp-* isoladas
+   ========================================================================= */
+#report{display:none; background:var(--paper)}
+#reportBar{display:none}
+body.previewing #workspace{display:none}
+body.previewing #reportBar{display:flex; gap:10px; justify-content:center; align-items:center; position:sticky; top:0; z-index:30; background:var(--ink); padding:12px; margin:0 auto 18px; border-radius:0 0 14px 14px; max-width:1000px}
+body.previewing #report{display:block}
+.reportwrap{max-width:1000px; margin:0 auto; padding:0 16px 60px}
+
+.rp-head{background:linear-gradient(135deg,var(--ink-2),var(--ink)); color:#fff; border-radius:var(--r); padding:22px 26px; margin-bottom:14px}
+.rp-headtop{display:flex; align-items:flex-start; gap:20px}
+.rp-headtxt{flex:1; min-width:0}
+.rp-badge{display:inline-block; background:var(--amber-bg); color:var(--amber); font-size:.68rem; font-weight:700; letter-spacing:.12em; padding:5px 11px; border-radius:100px; margin-bottom:11px}
+.rp-esc{font-family:"Archivo",sans-serif; font-size:1.3rem; font-weight:700; line-height:1.15}
+.rp-sub{font-size:.88rem; color:var(--muted-d); margin-top:3px}
+.rp-logo{flex:none; background:#fff; border-radius:10px; padding:9px 15px; display:flex; align-items:baseline; gap:2px; font-family:"Archivo"; font-weight:700; font-size:1rem; color:var(--ink); letter-spacing:-.02em}
+.rp-logo .chk{color:#1B6B4F}
+.rp-meta{margin-top:13px; padding-top:13px; border-top:1px solid rgba(255,255,255,.2); display:flex; flex-wrap:wrap; gap:5px 26px; font-size:.87rem; color:var(--muted-d)}
+.rp-meta b{color:#fff; font-weight:600}
+
+.rp-kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:14px}
+.rp-kpi{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px}
+.rp-kpi-best{background:var(--green-bg); border-color:#C7DFD3}
+.rp-kpi-l{font-size:.7rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.rp-kpi-v{font-family:"IBM Plex Mono"; font-variant-numeric:tabular-nums; font-size:1.35rem; font-weight:600; color:var(--ink); margin-top:5px; line-height:1.1}
+.rp-kpi-best .rp-kpi-v{color:var(--green)}
+.rp-kpi-s{font-size:.75rem; color:var(--muted); margin-top:3px}
+
+.rp-panel{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:17px 19px; margin-bottom:14px}
+.rp-ph{font-size:.76rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--blue); margin-bottom:12px; font-family:"Archivo",sans-serif}
+.rp-txt{font-size:.92rem; color:var(--ink-soft); line-height:1.55}
+.rp-txt b{color:var(--ink)}
+.rp-txt .num{color:var(--ink)}
+
+table.rp-tab{width:100%; border-collapse:collapse; font-size:.85rem}
+table.rp-tab th, table.rp-tab td{padding:8px 12px; text-align:right; border-bottom:1px solid var(--line)}
+table.rp-tab th:first-child, table.rp-tab td:first-child{text-align:left}
+table.rp-tab thead th{font-size:.69rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#fff; background:var(--ink)}
+table.rp-tab thead th.th-ok{background:var(--green)}
+table.rp-tab tbody tr:nth-child(even) td{background:var(--line-2)}
+table.rp-tab tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0; background:#fff}
+.rp-num{font-family:"IBM Plex Mono"; font-variant-numeric:tabular-nums}
+
+.rp-pill{display:inline-block; border-radius:100px; padding:3px 10px; font-size:.74rem; font-weight:600}
+.rp-pill-ok{background:var(--green-bg); color:var(--green)}
+.rp-pill-late{background:var(--late-bg); color:var(--late)}
+.rp-pill-wait{background:var(--amber-bg); color:var(--amber)}
+
+.rp-foot{font-size:.75rem; color:var(--muted); line-height:1.55; padding:13px 16px; background:var(--line-2); border:1px solid var(--line); border-radius:var(--r)}
+
+@media print{
+  @page{size:A4 portrait; margin:12mm}
+  body{background:#fff}
+  #workspace,.no-print{display:none!important}
+  #report{display:block!important}
+  .reportwrap{max-width:none; padding:0}
+  .rp-head,.rp-badge,.rp-kpi,.rp-kpi-best,.rp-panel,.rp-logo,.rp-foot,.rp-pill,
+  table.rp-tab thead th,table.rp-tab thead th.th-ok,table.rp-tab tbody tr:nth-child(even) td{
+    -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .rp-head,.rp-kpi,.rp-panel,.rp-kpis{break-inside:avoid}
+  table.rp-tab tr{break-inside:avoid}
+  thead{display:table-header-group}
+}
+@media(max-width:720px){ .rp-kpis{grid-template-columns:1fr} .rp-headtop{flex-direction:column} }
+</style>
+</head>
+<body>
+
+<div id="workspace">
+<div class="topbar">
+  <div class="wordmark">X<span class="chk">✓</span>CONT<small>Soluções Empresariais</small></div>
+  <div class="sep"></div>
+  <div class="app-title">Calculadora do Simples Nacional<span>DAS · RBT12 · Fator R · repartição de tributos</span></div>
+  <div class="spacer"></div>
+  <div class="actions">
+    <button class="btn btn-ghost-d" onclick="abrirRelatorio('resumido')">Relatório resumido</button>
+    <button class="btn btn-primary" onclick="abrirRelatorio('completo')">Relatório completo</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- Config -->
+  <div class="card">
+    <div class="cfg">
+      <div class="field">
+        <label for="cliente">Cliente</label>
+        <input type="text" id="cliente" placeholder="Razão social do cliente" style="min-width:220px" onchange="onCfg()">
+      </div>
+      <div class="field">
+        <label for="responsavel">Responsável</label>
+        <input type="text" id="responsavel" placeholder="Quem emite" style="min-width:180px" onchange="onCfg()">
+      </div>
+      <div class="field">
+        <label for="anexo">Anexo</label>
+        <select id="anexo" onchange="onCfg()">
+          <option value="I">Anexo I — Comércio</option>
+          <option value="II">Anexo II — Indústria</option>
+          <option value="III">Anexo III — Serviços</option>
+          <option value="IV" selected>Anexo IV — Serviços</option>
+          <option value="V">Anexo V — Serviços</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="inicio">Início das atividades</label>
+        <input type="month" id="inicio" onchange="onCfg()">
+      </div>
+      <div class="field" style="max-width:220px">
+        <label>Opções especiais</label>
+        <label class="check"><input type="checkbox" id="issLimite5" onchange="onCfg()"> ISS atingiu 5% no município (faixa 5*)</label>
+      </div>
+      <div class="spacer" style="flex:1"></div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn btn-danger" onclick="limparTudo()">Zerar faturamentos</button>
+      </div>
+    </div>
+    <div id="anexoNota" class="card-sub" style="margin-top:12px; margin-bottom:0"></div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis" style="margin-top:16px">
+    <div class="kpi hl">
+      <div class="lab">RBT12 — Receita 12 meses</div>
+      <div class="val num" id="kRbt">—</div>
+      <div class="foot" id="kRbtFoot">12 meses anteriores ao mês</div>
+    </div>
+    <div class="kpi">
+      <div class="lab">Alíquota efetiva</div>
+      <div class="val num" id="kAliq">—</div>
+      <div class="foot" id="kAliqFoot">nominal · dedução</div>
+    </div>
+    <div class="kpi">
+      <div class="lab">Faixa</div>
+      <div class="val num" id="kFaixa">—</div>
+      <div class="foot" id="kFaixaFoot"></div>
+    </div>
+    <div class="kpi" id="kFatorRcard">
+      <div class="lab">Fator R</div>
+      <div class="val num" id="kFatorR">—</div>
+      <div class="foot" id="kFatorRfoot">folha ÷ RBT12</div>
+    </div>
+  </div>
+
+  <div id="alertBox"></div>
+
+  <div class="rail">
+    <div>
+      <div class="card">
+        <h2>Tabela mensal</h2>
+        <div class="card-sub">Preencha <strong>faturamento</strong> e <strong>folha</strong>. O DAS de cada mês usa o RBT12 dos 12 meses anteriores. Clique em <em>usar</em> para escolher o mês de referência.</div>
+        <div class="tbl-wrap">
+          <table id="tbl">
+            <thead><tr>
+              <th class="l">Mês</th><th>Faturamento</th><th>Folha</th><th>RBT12</th><th>Faixa</th><th>Alíq. efet.</th><th>DAS</th><th></th>
+            </tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Evolução do RBT12</h2>
+        <div class="card-sub">Base de cálculo dos últimos 12 meses ao longo do tempo.</div>
+        <div class="chartbox"><canvas id="chartRbt"></canvas></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="eyebrow" id="refEyebrow">Mês de referência</div>
+        <h2 id="refTitulo" style="margin-top:3px">—</h2>
+        <div class="card-sub" id="refAnexo"></div>
+        <div class="detail" id="detailRows"></div>
+        <div style="margin-top:16px">
+          <div class="eyebrow">Repartição dos tributos</div>
+          <div class="breakdown" id="breakdown"></div>
+        </div>
+        <div class="donutbox"><canvas id="chartDonut"></canvas></div>
+        <div class="detail">
+          <div class="total"><span class="k">TOTAL DAS</span><span class="v num" id="detTotal">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Xcont Soluções Empresariais · Natal/RN · ferramenta interna · valores conferir com o contador responsável</div>
+</div>
+</div><!-- /#workspace -->
+
+<!-- ================= BARRA DE AÇÕES DO RELATÓRIO ================= -->
+<div id="reportBar" class="no-print">
+  <button class="btn btn-primary" onclick="window.print()">Imprimir / Salvar PDF</button>
+  <button class="btn btn-ghost" onclick="fecharRelatorio()">Voltar</button>
+</div>
+
+<!-- ================= O DOCUMENTO (nasce escondido) ================= -->
+<div class="reportwrap">
+  <div id="report">
+    <div class="rp-head">
+      <div class="rp-headtop">
+        <div class="rp-headtxt">
+          <span class="rp-badge" id="rpBadge">RELATÓRIO</span>
+          <div class="rp-esc">Xcont Soluções Empresariais</div>
+          <div class="rp-sub">Natal/RN · Simples Nacional</div>
+        </div>
+        <div class="rp-logo">X<span class="chk">✓</span>CONT</div>
+      </div>
+      <div class="rp-meta">
+        <span><b>Cliente:</b> <span id="rpCliente">-</span></span>
+        <span><b>Competência:</b> <span id="rpComp">-</span></span>
+        <span><b>Anexo:</b> <span id="rpAnexoMeta">-</span></span>
+        <span><b>Responsável:</b> <span id="rpResp">-</span></span>
+        <span><b>Emitido em:</b> <span id="rpData">-</span></span>
+      </div>
+    </div>
+
+    <div class="rp-kpis">
+      <div class="rp-kpi rp-kpi-best">
+        <div class="rp-kpi-l">DAS da competência</div>
+        <div class="rp-kpi-v" id="rpDas">-</div>
+        <div class="rp-kpi-s" id="rpDasSub">valor a recolher</div>
+      </div>
+      <div class="rp-kpi">
+        <div class="rp-kpi-l">Alíquota efetiva</div>
+        <div class="rp-kpi-v" id="rpAliq">-</div>
+        <div class="rp-kpi-s" id="rpAliqSub">-</div>
+      </div>
+      <div class="rp-kpi">
+        <div class="rp-kpi-l">RBT12 (base)</div>
+        <div class="rp-kpi-v" id="rpRbt">-</div>
+        <div class="rp-kpi-s" id="rpRbtSub">12 meses anteriores</div>
+      </div>
+    </div>
+
+    <div class="rp-panel">
+      <div class="rp-ph">Leitura do período</div>
+      <div class="rp-txt" id="rpTexto">-</div>
+    </div>
+
+    <div class="rp-panel">
+      <div class="rp-ph">Composição do DAS</div>
+      <table class="rp-tab">
+        <thead><tr><th>Tributo</th><th>Repartição</th><th>Alíq. efetiva</th><th class="th-ok">Valor</th></tr></thead>
+        <tbody id="rpLinhas"></tbody>
+        <tfoot><tr><td>Total DAS</td><td class="rp-num" id="rpNomTot">-</td><td class="rp-num" id="rpEfeTot">-</td><td class="rp-num" id="rpValTot">-</td></tr></tfoot>
+      </table>
+    </div>
+
+    <!-- Só o modo completo escreve aqui -->
+    <div id="rpExtra"></div>
+
+    <div class="rp-foot" id="rpFoot">-</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================ NÚCLEO DE CÁLCULO ============================ */
+const ANEXOS = {
+  I: { nome:"Anexo I — Comércio", fatorR:false, cols:["IRPJ","CSLL","COFINS","PIS/PASEP","INSS/CPP","ICMS"],
+    faixas:[
+      {nom:0.040,ded:0,     rep:[0.055,0.035,0.1274,0.0276,0.415,0.340]},
+      {nom:0.073,ded:5940,  rep:[0.055,0.035,0.1274,0.0276,0.415,0.340]},
+      {nom:0.095,ded:13860, rep:[0.055,0.035,0.1274,0.0276,0.420,0.335]},
+      {nom:0.107,ded:22500, rep:[0.055,0.035,0.1274,0.0276,0.420,0.335]},
+      {nom:0.143,ded:87300, rep:[0.055,0.035,0.1274,0.0276,0.420,0.335]},
+      {nom:0.190,ded:378000,rep:[0.135,0.100,0.2827,0.0613,0.421,0.000]},
+    ]},
+  II: { nome:"Anexo II — Indústria", fatorR:false, cols:["IRPJ","CSLL","COFINS","PIS/PASEP","INSS/CPP","IPI","ICMS"],
+    faixas:[
+      {nom:0.045,ded:0,     rep:[0.055,0.035,0.1151,0.0249,0.375,0.075,0.320]},
+      {nom:0.078,ded:5940,  rep:[0.055,0.035,0.1151,0.0249,0.375,0.075,0.320]},
+      {nom:0.100,ded:13860, rep:[0.055,0.035,0.1151,0.0249,0.375,0.075,0.320]},
+      {nom:0.112,ded:22500, rep:[0.055,0.035,0.1151,0.0249,0.375,0.075,0.320]},
+      {nom:0.147,ded:85500, rep:[0.055,0.035,0.1151,0.0249,0.375,0.075,0.320]},
+      {nom:0.300,ded:720000,rep:[0.085,0.075,0.2096,0.0454,0.235,0.350,0.000]},
+    ]},
+  III: { nome:"Anexo III — Serviços (Fator R ≥ 28%)", fatorR:true, cols:["IRPJ","CSLL","COFINS","PIS/PASEP","INSS/CPP","ISS"],
+    faixas:[
+      {nom:0.060,ded:0,     rep:[0.040,0.035,0.1282,0.0278,0.434,0.335]},
+      {nom:0.112,ded:9360,  rep:[0.040,0.035,0.1405,0.0305,0.434,0.320]},
+      {nom:0.135,ded:17640, rep:[0.040,0.035,0.1364,0.0296,0.434,0.325]},
+      {nom:0.160,ded:35640, rep:[0.040,0.035,0.1364,0.0296,0.434,0.325]},
+      {nom:0.210,ded:125640,rep:[0.040,0.035,0.1282,0.0278,0.434,0.335]},
+      {nom:0.330,ded:648000,rep:[0.350,0.150,0.1603,0.0347,0.305,0.000]},
+    ],
+    faixa5iss:{ded:125640,nom:0.210,rep:[0.0602,0.0526,0.1928,0.0418,0.6526,0.05]} },
+  IV: { nome:"Anexo IV — Serviços", fatorR:false, cols:["IRPJ","CSLL","COFINS","PIS/PASEP","ISS"],
+    faixas:[
+      {nom:0.045,ded:0,     rep:[0.188,0.152,0.1767,0.0383,0.445]},
+      {nom:0.090,ded:8100,  rep:[0.198,0.152,0.2055,0.0445,0.400]},
+      {nom:0.102,ded:12420, rep:[0.208,0.152,0.1973,0.0427,0.400]},
+      {nom:0.140,ded:39780, rep:[0.178,0.192,0.1890,0.0410,0.400]},
+      {nom:0.220,ded:183780,rep:[0.188,0.192,0.1808,0.0392,0.400]},
+      {nom:0.330,ded:828000,rep:[0.535,0.215,0.2055,0.0445,0.000]},
+    ],
+    faixa5iss:{ded:183780,nom:0.220,rep:[0.3133,0.3200,0.3013,0.0654,0.05]} },
+  V: { nome:"Anexo V — Serviços (Fator R < 28%)", fatorR:true, cols:["IRPJ","CSLL","COFINS","PIS/PASEP","INSS/CPP","ISS"],
+    faixas:[
+      {nom:0.155,ded:0,     rep:[0.250,0.150,0.1410,0.0305,0.2885,0.140]},
+      {nom:0.180,ded:4500,  rep:[0.230,0.150,0.1410,0.0305,0.2785,0.170]},
+      {nom:0.195,ded:9900,  rep:[0.240,0.150,0.1492,0.0323,0.2385,0.190]},
+      {nom:0.205,ded:17100, rep:[0.210,0.150,0.1574,0.0341,0.2385,0.210]},
+      {nom:0.230,ded:62100, rep:[0.230,0.125,0.1410,0.0305,0.2385,0.235]},
+      {nom:0.305,ded:540000,rep:[0.350,0.155,0.1644,0.0356,0.295,0.000]},
+    ]},
+};
+const LIMITES=[[0,180000],[180000.01,360000],[360000.01,720000],[720000.01,1800000],[1800000.01,3600000],[3600000.01,4800000]];
+
+function janela12(meses, idxRef, inicioIdx, campo){
+  if(idxRef<=inicioIdx) return (meses[idxRef]?.[campo]||0)*12;
+  const priorCount=idxRef-inicioIdx;
+  if(priorCount>=12){ let s=0; for(let i=idxRef-12;i<=idxRef-1;i++) s+=(meses[i]?.[campo]||0); return s; }
+  else { let s=0; for(let i=inicioIdx;i<=idxRef-1;i++) s+=(meses[i]?.[campo]||0); return s/priorCount*12; }
+}
+function definirFaixa(rbt12){ for(let i=0;i<LIMITES.length;i++) if(rbt12>=LIMITES[i][0]&&rbt12<=LIMITES[i][1]) return i+1; return 6; }
+function calcularMes(meses, idxRef, inicioIdx, cfg){
+  const rbt12=janela12(meses,idxRef,inicioIdx,'fat');
+  const folha12=janela12(meses,idxRef,inicioIdx,'folha');
+  const fatorR=rbt12>0?folha12/rbt12:0;
+  let anexoEfetivo=cfg.anexo;
+  if(cfg.anexo==='III'||cfg.anexo==='V') anexoEfetivo=fatorR>=0.28?'III':'V';
+  const A=ANEXOS[anexoEfetivo];
+  const faixa=definirFaixa(rbt12);
+  const dados=A.faixas[faixa-1];
+  const efetiva=rbt12>0?(rbt12*dados.nom-dados.ded)/rbt12:0;
+  const fatMes=meses[idxRef]?.fat||0;
+  const das=fatMes*efetiva;
+  let rep=dados.rep, usando5=false;
+  if(cfg.issLimite5&&A.faixa5iss&&faixa>=5){ rep=A.faixa5iss.rep; usando5=true; }
+  const tributos=A.cols.map((nome,i)=>({nome,pct:rep[i],valor:das*rep[i]}));
+  const proxFaixa=faixa<6?faixa+1:null;
+  const limiteAte=LIMITES[faixa-1][1];
+  const faltaProxima=proxFaixa?Math.max(0,limiteAte-rbt12):null;
+  const pctDentroFaixa=(rbt12-LIMITES[faixa-1][0])/(LIMITES[faixa-1][1]-LIMITES[faixa-1][0]);
+  return {rbt12,folha12,fatorR,anexoEfetivo,anexoNome:A.nome,faixa,nominal:dados.nom,deducao:dados.ded,
+          efetiva,fatMes,das,tributos,proxFaixa,faltaProxima,pctDentroFaixa,usando5,cols:A.cols};
+}
+
+/* ============================ ESTADO / PERSISTÊNCIA ============================ */
+const MESNOME=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const STORE_KEY="xcont_simples_v2";
+let state=null, memFallback=null;
+
+function fmtBRL(n){ if(!isFinite(n)) n=0; return n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtPct(n,c=4){ if(!isFinite(n)) n=0; return (n*100).toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c})+'%'; }
+function labelMes(data){ const [y,m]=data.split('-'); return MESNOME[+m-1]+'/'+y; }
+function compBR(data){ const [y,m]=data.split('-'); return m+'/'+y; }
+
+function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){ memFallback=JSON.stringify(state); } }
+function loadState(){ let raw=null; try{ raw=localStorage.getItem(STORE_KEY); }catch(e){ raw=memFallback; }
+  if(raw){ try{ return JSON.parse(raw); }catch(e){} } return null; }
+
+function gerarMeses(inicioData, fimData){
+  const [y0,m0]=inicioData.split('-').map(Number); const [y1,m1]=fimData.split('-').map(Number);
+  const out=[]; let y=y0,m=m0;
+  while(y<y1 || (y===y1&&m<=m1)){ out.push({data:`${y}-${String(m).padStart(2,'0')}`, fat:0, folha:0}); m++; if(m>12){m=1;y++;} }
+  return out;
+}
+const HIST={
+  '2022-01':92712.50,'2022-02':0,'2022-03':130664.36,'2022-04':68325.00,'2022-05':11700.00,
+  '2022-06':96620.40,'2022-07':44684.39,'2022-08':167750.00,'2022-09':96250.00,'2022-10':138661.19,
+  '2022-11':164672.52,'2022-12':50555.00,
+  '2023-01':104750.00,'2023-02':0,'2023-03':83267.50,'2023-04':65442.82,'2023-05':142050.00,
+  '2023-06':93450.00,'2023-07':73136.87,'2023-08':37757.50,'2023-09':100000.00,'2023-10':100000.00,
+  '2023-11':100000.00,'2023-12':100000.00,
+};
+function estadoInicial(){
+  const hoje=new Date(); const fim=`${hoje.getFullYear()+2}-12`;
+  const meses=gerarMeses('2020-01',fim);
+  meses.forEach(mo=>{ if(HIST[mo.data]!=null) mo.fat=HIST[mo.data]; });
+  return { cfg:{anexo:'IV', inicio:'2022-01', issLimite5:false, cliente:'', responsavel:'Equipe Fiscal · Xcont'},
+           meses, refData:'2023-12' };
+}
+
+/* ============================ RENDER ============================ */
+let chartRbt=null, chartDonut=null;
+function idxOf(data){ return state.meses.findIndex(m=>m.data===data); }
+function inicioIdx(){ let i=idxOf(state.cfg.inicio); return i<0?0:i; }
+function calcLinha(idx){ return calcularMes(state.meses, idx, inicioIdx(), state.cfg); }
+
+function render(){
+  const cfg=state.cfg;
+  document.getElementById('cliente').value=cfg.cliente||'';
+  document.getElementById('responsavel').value=cfg.responsavel||'';
+  document.getElementById('anexo').value=cfg.anexo;
+  document.getElementById('inicio').value=cfg.inicio;
+  document.getElementById('issLimite5').checked=cfg.issLimite5;
+  const A=ANEXOS[cfg.anexo];
+  document.getElementById('anexoNota').innerHTML=anexoNota(cfg.anexo);
+  document.getElementById('kFatorRcard').classList.toggle('hidden', !A.fatorR);
+  renderTabela(); renderRef(); renderChartRbt();
+}
+function anexoNota(anexoKey){
+  const map={
+    I:'Comércio. Repartição inclui ICMS e INSS/CPP.',
+    II:'Indústria. Repartição inclui IPI, ICMS e INSS/CPP.',
+    III:'Serviços com Fator R. Se folha ÷ RBT12 ≥ 28% aplica-se o Anexo III; abaixo disso, cai no Anexo V.',
+    IV:'Serviços. <strong>Não há INSS/CPP na repartição</strong> — o INSS é recolhido à parte, fora do DAS.',
+    V:'Serviços com Fator R. Abaixo de 28% usa Anexo V; a partir de 28% migra para o Anexo III.',
+  };
+  return map[anexoKey]||'';
+}
+function renderTabela(){
+  const tb=document.getElementById('tbody'); tb.innerHTML='';
+  const iniIdx=inicioIdx();
+  const hojeKey=(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;})();
+  state.meses.forEach((mo,idx)=>{
+    if(idx<iniIdx) return;
+    const r=calcLinha(idx); const tr=document.createElement('tr');
+    if(mo.data===state.refData) tr.classList.add('ref');
+    if(mo.data>hojeKey) tr.classList.add('futuro');
+    const temFat=mo.fat>0;
+    tr.innerHTML=`
+      <td class="l"><div class="cellpad" style="font-weight:600">${labelMes(mo.data)}</div></td>
+      <td><input class="cellinput num" inputmode="decimal" data-idx="${idx}" data-campo="fat" value="${mo.fat?fmtBRL(mo.fat):''}" placeholder="0,00"></td>
+      <td><input class="cellinput num" inputmode="decimal" data-idx="${idx}" data-campo="folha" value="${mo.folha?fmtBRL(mo.folha):''}" placeholder="0,00"></td>
+      <td><div class="cellpad mono" style="color:var(--ink-soft)">${fmtBRL(r.rbt12)}</div></td>
+      <td><div class="cellpad"><span class="tag-faixa">${r.faixa}ª</span></div></td>
+      <td><div class="cellpad mono" style="color:var(--ink-soft)">${temFat?fmtPct(r.efetiva,2):'—'}</div></td>
+      <td><div class="cellpad mono" style="font-weight:600">${temFat?fmtBRL(r.das):'—'}</div></td>
+      <td><div class="cellpad"><button class="refbtn" data-ref="${mo.data}">${mo.data===state.refData?'ref':'usar'}</button></div></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input.cellinput').forEach(inp=>{ inp.addEventListener('change', onEditCell); inp.addEventListener('focus', e=>e.target.select()); });
+  tb.querySelectorAll('button.refbtn').forEach(b=>{ b.addEventListener('click', ()=>{ state.refData=b.dataset.ref; saveState(); render(); }); });
+}
+function parseNum(v){ if(!v) return 0; v=(''+v).trim().replace(/\s/g,'').replace(/\./g,'').replace(',', '.'); const n=parseFloat(v); return isFinite(n)?n:0; }
+function onEditCell(e){ const idx=+e.target.dataset.idx, campo=e.target.dataset.campo; state.meses[idx][campo]=parseNum(e.target.value); saveState(); render(); }
+
+function setKPI(){
+  const idx=idxOf(state.refData); const r=calcLinha(idx);
+  document.getElementById('kRbt').textContent='R$ '+fmtBRL(r.rbt12);
+  document.getElementById('kRbtFoot').textContent='12 meses anteriores a '+labelMes(state.refData);
+  document.getElementById('kAliq').textContent=fmtPct(r.efetiva,4);
+  document.getElementById('kAliqFoot').textContent='nominal '+fmtPct(r.nominal,2)+' · deduz R$ '+fmtBRL(r.deducao);
+  document.getElementById('kFaixa').textContent=r.faixa+'ª';
+  document.getElementById('kFaixaFoot').innerHTML=r.proxFaixa?('faltam R$ '+fmtBRL(r.faltaProxima)+' p/ '+r.proxFaixa+'ª'):'última faixa';
+  document.getElementById('kFatorR').textContent=fmtPct(r.fatorR,2);
+  document.getElementById('kFatorRfoot').textContent='recomenda '+(r.fatorR>=0.28?'Anexo III':'Anexo V');
+  return r;
+}
+function renderAlerta(r){
+  const box=document.getElementById('alertBox'); box.innerHTML=''; const alerts=[];
+  if(r.proxFaixa && r.pctDentroFaixa>=0.85) alerts.push(`<div class="alert amber"><span class="ic">▲</span><div><strong>Atenção ao limite da faixa.</strong> O RBT12 já ocupa ${(r.pctDentroFaixa*100).toFixed(0)}% da ${r.faixa}ª faixa — faltam <span class="num">R$ ${fmtBRL(r.faltaProxima)}</span> para entrar na ${r.proxFaixa}ª, onde a alíquota sobe.</div></div>`);
+  if((state.cfg.anexo==='III'||state.cfg.anexo==='V') && Math.abs(r.fatorR-0.28)<=0.03) alerts.push(`<div class="alert blue"><span class="ic">ℹ</span><div><strong>Fator R perto de 28%.</strong> Está em <span class="num">${fmtPct(r.fatorR,2)}</span>. Pequenas mudanças na folha trocam entre Anexo III e V.</div></div>`);
+  if(r.usando5) alerts.push(`<div class="alert blue"><span class="ic">ℹ</span><div>Repartição pela <strong>faixa 5*</strong> (ISS travado em 5% no município).</div></div>`);
+  box.innerHTML=alerts.join('');
+}
+function renderRef(){
+  const r=setKPI(); renderAlerta(r);
+  document.getElementById('refEyebrow').textContent='Mês de referência · '+r.anexoEfetivo;
+  document.getElementById('refTitulo').textContent=labelMes(state.refData);
+  document.getElementById('refAnexo').textContent=r.anexoNome;
+  document.getElementById('detailRows').innerHTML=`
+    <div class="row"><span class="k">Faturamento do mês</span><span class="v num">R$ ${fmtBRL(r.fatMes)}</span></div>
+    <div class="row"><span class="k">RBT12 (base)</span><span class="v num">R$ ${fmtBRL(r.rbt12)}</span></div>
+    <div class="row"><span class="k">Faixa · alíquota nominal</span><span class="v num">${r.faixa}ª · ${fmtPct(r.nominal,2)}</span></div>
+    <div class="row"><span class="k">Valor a deduzir</span><span class="v num">R$ ${fmtBRL(r.deducao)}</span></div>
+    <div class="row"><span class="k">Alíquota efetiva</span><span class="v num" style="color:var(--green)">${fmtPct(r.efetiva,4)}</span></div>`;
+  const bkHead=`<div class="bk bkhead"><span>Tributo</span><span>Repart.</span><span>Efetiva</span><span>Valor</span></div>`;
+  const bkRows=r.tributos.map(t=>`<div class="bk"><span class="nm">${t.nome}</span><span class="pc">${fmtPct(t.pct,2)}</span><span class="pc">${fmtPct(t.pct*r.efetiva,4)}</span><span class="vl">R$ ${fmtBRL(t.valor)}</span></div>`).join('');
+  document.getElementById('breakdown').innerHTML=bkHead+bkRows;
+  document.getElementById('detTotal').textContent='R$ '+fmtBRL(r.das);
+  renderDonut(r);
+}
+const PALETA=['#1B6B4F','#2E6FA8','#8A5E10','#A33018','#3A4C57','#71838E','#39C08A'];
+function renderChartRbt(){
+  const iniIdx=inicioIdx();
+  const pontos=state.meses.map((m,idx)=>({idx,data:m.data})).filter(p=>p.idx>=iniIdx);
+  const labels=pontos.map(p=>labelMes(p.data));
+  const rbt=pontos.map(p=>calcLinha(p.idx).rbt12);
+  const fat=pontos.map(p=>state.meses[p.idx].fat);
+  const ctx=document.getElementById('chartRbt'); if(chartRbt) chartRbt.destroy();
+  chartRbt=new Chart(ctx,{type:'line',
+    data:{labels,datasets:[
+      {label:'Faturamento do mês', data:fat, borderColor:'#2E6FA8', backgroundColor:'#2E6FA8',
+        tension:.28, borderWidth:2, pointRadius:2.5, pointHoverRadius:6, pointBackgroundColor:'#2E6FA8', pointBorderColor:'#fff', pointBorderWidth:1.5, fill:false},
+      {label:'RBT12 (base 12 meses)', data:rbt, borderColor:'#1B6B4F', backgroundColor:'rgba(27,107,79,.07)',
+        tension:.28, borderWidth:2, pointRadius:2.5, pointHoverRadius:6, pointBackgroundColor:'#1B6B4F', pointBorderColor:'#fff', pointBorderWidth:1.5, fill:true},
+    ]},
+    options:{responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false, axis:'x'},
+      plugins:{
+        legend:{display:true, position:'top', align:'end', labels:{font:{family:'IBM Plex Sans',size:11}, color:'#3A4C57', boxWidth:10, boxHeight:10, padding:12, usePointStyle:true}},
+        tooltip:{mode:'index', intersect:false, callbacks:{
+          title:items=>items.length?items[0].label:'',
+          label:c=>c.dataset.label+': R$ '+fmtBRL(c.parsed.y)}}},
+      scales:{x:{ticks:{maxTicksLimit:8,font:{family:'IBM Plex Mono',size:10},color:'#71838E'},grid:{display:false}},
+              y:{ticks:{callback:v=>'R$ '+(v/1000).toLocaleString('pt-BR')+'k',font:{family:'IBM Plex Mono',size:10},color:'#71838E'},grid:{color:'#EDF0EA'}}}}});
+}
+function renderDonut(r){
+  const ctx=document.getElementById('chartDonut'); if(chartDonut) chartDonut.destroy();
+  const trib=r.tributos.filter(t=>t.valor>0);
+  chartDonut=new Chart(ctx,{type:'doughnut',data:{labels:trib.map(t=>t.nome),datasets:[{data:trib.map(t=>t.valor),backgroundColor:PALETA,borderColor:'#fff',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{font:{family:'IBM Plex Sans',size:11},color:'#3A4C57',boxWidth:10,padding:8}},tooltip:{callbacks:{label:c=>c.label+': R$ '+fmtBRL(c.parsed)}}}}});
+}
+
+/* ============================ CONFIG / AÇÕES ============================ */
+function onCfg(){
+  state.cfg.cliente=document.getElementById('cliente').value;
+  state.cfg.responsavel=document.getElementById('responsavel').value;
+  state.cfg.anexo=document.getElementById('anexo').value;
+  state.cfg.inicio=document.getElementById('inicio').value||'2022-01';
+  state.cfg.issLimite5=document.getElementById('issLimite5').checked;
+  if(idxOf(state.refData)<inicioIdx()){ const primeiro=state.meses[inicioIdx()]; if(primeiro) state.refData=primeiro.data; }
+  saveState(); render();
+}
+function limparTudo(){
+  if(!confirm('Zerar todos os faturamentos e folhas? Os meses e a configuração permanecem.')) return;
+  state.meses.forEach(m=>{m.fat=0;m.folha=0;}); saveState(); render(); toast('Faturamentos zerados');
+}
+function round(n,c){return Math.round(n*10**c)/10**c;}
+let toastT=null;
+function toast(msg,err){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='toast',2400); }
+
+/* ============================ RELATÓRIO (padrão Xcont) ============================ */
+let modoRelatorio='resumido';
+
+// Quais meses formaram o RBT12 do mês de referência (memória de cálculo)
+function composicaoRBT12(idxRef){
+  const ini=inicioIdx();
+  if(idxRef<=ini) return {tipo:'primeiro', meses:[{data:state.meses[idxRef].data, fat:state.meses[idxRef].fat}]};
+  const priorCount=idxRef-ini;
+  if(priorCount>=12){ const arr=[]; for(let i=idxRef-12;i<=idxRef-1;i++) arr.push({data:state.meses[i].data, fat:state.meses[i].fat}); return {tipo:'12meses', meses:arr}; }
+  const arr=[]; for(let i=ini;i<=idxRef-1;i++) arr.push({data:state.meses[i].data, fat:state.meses[i].fat}); return {tipo:'media', meses:arr, priorCount};
+}
+
+function montarRelatorio(){
+  const cfg=state.cfg;
+  const idx=idxOf(state.refData);
+  const r=calcLinha(idx);
+  const cliente=(cfg.cliente||'').trim() || 'Cliente não informado';
+  const resp=(cfg.responsavel||'').trim() || '—';
+
+  document.getElementById('rpCliente').textContent=cliente;
+  document.getElementById('rpComp').textContent=compBR(state.refData);
+  document.getElementById('rpAnexoMeta').textContent=r.anexoEfetivo+' — Simples Nacional';
+  document.getElementById('rpResp').textContent=resp;
+  document.getElementById('rpData').textContent=new Date().toLocaleDateString('pt-BR');
+
+  document.getElementById('rpDas').textContent='R$ '+fmtBRL(r.das);
+  document.getElementById('rpDasSub').textContent='faturamento R$ '+fmtBRL(r.fatMes);
+  document.getElementById('rpAliq').textContent=fmtPct(r.efetiva,4);
+  document.getElementById('rpAliqSub').textContent='nominal '+fmtPct(r.nominal,2)+' · '+r.faixa+'ª faixa';
+  document.getElementById('rpRbt').textContent='R$ '+fmtBRL(r.rbt12);
+  document.getElementById('rpRbtSub').textContent='12 meses anteriores a '+labelMes(state.refData);
+
+  let leitura=`Na competência <b>${compBR(state.refData)}</b>, o DAS apurado para <b>${cliente}</b> `+
+    `no <b>${r.anexoEfetivo}</b> foi de <b class="num">R$ ${fmtBRL(r.das)}</b>, sobre um faturamento de `+
+    `<b class="num">R$ ${fmtBRL(r.fatMes)}</b>. A base (RBT12) é de <b class="num">R$ ${fmtBRL(r.rbt12)}</b>, `+
+    `o que posiciona a empresa na <b>${r.faixa}ª faixa</b>, com alíquota efetiva de <b class="num">${fmtPct(r.efetiva,4)}</b>.`;
+  if(r.proxFaixa) leitura+=` Faltam <b class="num">R$ ${fmtBRL(r.faltaProxima)}</b> de receita para alcançar a ${r.proxFaixa}ª faixa.`;
+  if(ANEXOS[cfg.anexo].fatorR) leitura+=` O Fator R do período é de <b class="num">${fmtPct(r.fatorR,2)}</b>, o que enquadra no <b>${r.anexoEfetivo}</b>.`;
+  document.getElementById('rpTexto').innerHTML=leitura;
+
+  // Composição do DAS
+  let html='', repTot=0, efeTot=0, valTot=0;
+  r.tributos.forEach(t=>{ const efe=t.pct*r.efetiva; repTot+=t.pct; efeTot+=efe; valTot+=t.valor;
+    html+=`<tr><td>${t.nome}</td><td class="rp-num">${fmtPct(t.pct,2)}</td><td class="rp-num">${fmtPct(efe,4)}</td><td class="rp-num">R$ ${fmtBRL(t.valor)}</td></tr>`; });
+  document.getElementById('rpLinhas').innerHTML=html;
+  document.getElementById('rpNomTot').textContent=fmtPct(repTot,2);
+  document.getElementById('rpEfeTot').textContent=fmtPct(efeTot,4);
+  document.getElementById('rpValTot').textContent='R$ '+fmtBRL(valTot);
+
+  // Modo completo: memória de cálculo + premissas + composição do RBT12
+  document.getElementById('rpExtra').innerHTML = (modoRelatorio==='completo') ? blocosCompletos(r, idx) : '';
+  document.getElementById('rpBadge').textContent='RELATÓRIO'+(modoRelatorio==='completo'?' · COMPLETO':' · RESUMIDO');
+
+  document.getElementById('rpFoot').innerHTML=
+    `Documento gerado por <b>${resp}</b> em ${new Date().toLocaleString('pt-BR')}. `+
+    `Base de cálculo: RBT12 dos 12 meses anteriores à competência (LC 123/2006). `+
+    `Material de apoio; não substitui a análise do responsável técnico nem o recolhimento oficial no PGDAS-D.`;
+}
+
+function blocosCompletos(r, idx){
+  // Memória de cálculo da alíquota efetiva
+  const passo = r.rbt12>0
+    ? `(<span class="num">${fmtBRL(r.rbt12)}</span> × <span class="num">${fmtPct(r.nominal,2)}</span> − <span class="num">R$ ${fmtBRL(r.deducao)}</span>) ÷ <span class="num">${fmtBRL(r.rbt12)}</span> = <b class="num">${fmtPct(r.efetiva,4)}</b>`
+    : 'Sem RBT12 no período — alíquota efetiva igual a 0.';
+  const dasPasso = `<span class="num">R$ ${fmtBRL(r.fatMes)}</span> × <span class="num">${fmtPct(r.efetiva,4)}</span> = <b class="num">R$ ${fmtBRL(r.das)}</b>`;
+
+  // Composição do RBT12
+  const comp=composicaoRBT12(idx);
+  let compHtml='';
+  if(comp.tipo==='12meses'){
+    let soma=0; const linhas=comp.meses.map(m=>{ soma+=m.fat; return `<tr><td>${labelMes(m.data)}</td><td class="rp-num">R$ ${fmtBRL(m.fat)}</td></tr>`; }).join('');
+    compHtml=`<table class="rp-tab"><thead><tr><th>Mês</th><th class="th-ok">Faturamento</th></tr></thead><tbody>${linhas}</tbody>`+
+      `<tfoot><tr><td>Soma (RBT12)</td><td class="rp-num">R$ ${fmtBRL(soma)}</td></tr></tfoot></table>`;
+  } else if(comp.tipo==='media'){
+    let soma=0; const linhas=comp.meses.map(m=>{ soma+=m.fat; return `<tr><td>${labelMes(m.data)}</td><td class="rp-num">R$ ${fmtBRL(m.fat)}</td></tr>`; }).join('');
+    compHtml=`<div class="rp-txt" style="margin-bottom:10px">Empresa em início de atividade (menos de 12 meses). O RBT12 é a média dos meses existentes, anualizada: `+
+      `(<span class="num">R$ ${fmtBRL(soma)}</span> ÷ ${comp.priorCount}) × 12 = <b class="num">R$ ${fmtBRL(soma/comp.priorCount*12)}</b>.</div>`+
+      `<table class="rp-tab"><thead><tr><th>Mês</th><th class="th-ok">Faturamento</th></tr></thead><tbody>${linhas}</tbody>`+
+      `<tfoot><tr><td>Soma dos ${comp.priorCount} meses</td><td class="rp-num">R$ ${fmtBRL(soma)}</td></tr></tfoot></table>`;
+  } else {
+    compHtml=`<div class="rp-txt">Primeiro mês de atividade. O RBT12 é a receita do próprio mês proporcionalizada: `+
+      `<span class="num">R$ ${fmtBRL(comp.meses[0].fat)}</span> × 12 = <b class="num">R$ ${fmtBRL(comp.meses[0].fat*12)}</b>.</div>`;
+  }
+
+  return ''+
+    '<div class="rp-panel"><div class="rp-ph">Memória de cálculo</div>'+
+      '<div class="rp-txt">Alíquota efetiva: '+passo+'.<br>DAS da competência: '+dasPasso+'.</div></div>'+
+    '<div class="rp-panel"><div class="rp-ph">Composição do RBT12</div>'+compHtml+'</div>'+
+    '<div class="rp-panel"><div class="rp-ph">Premissas adotadas</div>'+
+      '<div class="rp-txt">Enquadramento no <b>'+r.anexoEfetivo+'</b>. '+
+      'RBT12 = soma dos 12 meses <b>anteriores</b> à competência (mês de referência não entra na base). '+
+      (ANEXOS[state.cfg.anexo].fatorR?'Anexo definido pelo Fator R (folha ÷ RBT12), com corte em 28%. ':'')+
+      (state.cfg.anexo==='IV'?'No Anexo IV o INSS/CPP é recolhido à parte, fora do DAS. ':'')+
+      (r.usando5?'Repartição pela faixa 5* (ISS travado em 5% no município). ':'')+
+      'Faixa, alíquota nominal e parcela a deduzir conforme os anexos da LC 123/2006.</div></div>';
+}
+
+function abrirRelatorio(qual){
+  modoRelatorio=qual;
+  if(!(state.cfg.cliente||'').trim()){
+    toast('Informe o cliente antes de gerar o relatório', true);
+    document.getElementById('cliente').focus();
+    return;
+  }
+  const idx=idxOf(state.refData);
+  if(!state.meses[idx] || state.meses[idx].fat<=0){
+    if(!confirm('O mês de referência ('+labelMes(state.refData)+') está sem faturamento. Gerar mesmo assim?')) return;
+  }
+  montarRelatorio();
+  document.body.classList.add('previewing');
+  window.scrollTo(0,0);
+}
+function fecharRelatorio(){ document.body.classList.remove('previewing'); window.scrollTo(0,0); }
+
+window.addEventListener('beforeprint', function(){ if(document.body.classList.contains('previewing')) montarRelatorio(); });
+document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.body.classList.contains('previewing')) fecharRelatorio(); });
+
+/* ============================ BOOT ============================ */
+(function(){
+  state=loadState()||estadoInicial();
+  if(!state.cfg) state.cfg={anexo:'IV',inicio:'2022-01',issLimite5:false,cliente:'',responsavel:'Equipe Fiscal · Xcont'};
+  if(state.cfg.cliente===undefined) state.cfg.cliente='';
+  if(state.cfg.responsavel===undefined) state.cfg.responsavel='Equipe Fiscal · Xcont';
+  if(!state.meses||!state.meses.length) state=estadoInicial();
+  if(!state.refData) state.refData=state.meses[state.meses.length-1].data;
+  render();
+})();
+</script>
+</body>
+</html>
